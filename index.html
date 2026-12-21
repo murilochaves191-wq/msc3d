@@ -46,6 +46,8 @@ main{padding:16px 16px 90px}.g{display:grid;grid-template-columns:repeat(auto-fi
 .c div.b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .c h3{font-size:15px;font-weight:600;margin:0;line-height:1.25;flex:1}
 .pr{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ds{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.ds.open{display:block}
+.vs{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}.vs:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px rgba(255,122,0,.25)}
 .e{color:var(--mut);padding:30px 0;text-align:center}
 footer{padding:24px 16px 40px;color:var(--mut);text-align:center;font-size:14px}
 .add,.ft button:not(.sec){background:linear-gradient(110deg,var(--ac) 0%,var(--ac2) 50%,var(--ac) 100%);background-size:220% 100%;color:#1a0d00;border:0;padding:10px;border-radius:8px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:background-position .5s,transform .15s,box-shadow .2s}
@@ -93,10 +95,29 @@ const D=[["Pacote 6 bolas natalinas", 50, "Natal", "data:image/jpeg;base64,/9j/4
 let cat="Todas",q="";
 const g=document.getElementById("g"),ch=document.getElementById("ch"),e=document.getElementById("e");
 const fmt=p=>"R$ "+p.toFixed(2).replace(".",",");
+const X={
+"Porta caneta professora":{d:"🖊️ Porta Caneta Personalizado — Profissões ✨\n\nDeixe a mesa de trabalho muito mais bonita e especial!\nPersonalizamos com o nome e a profissão que você quiser.\nÓtimo para presentear ou decorar o seu espaço! 💛"},
+"Porta caneta cozinheira (chef)":{d:"🖊️ Porta Caneta Personalizado — Profissões ✨\n\nDeixe a mesa de trabalho muito mais bonita e especial!\nPersonalizamos com o nome e a profissão que você quiser.\nÓtimo para presentear ou decorar o seu espaço! 💛"},
+"Porta caneta logística":{d:"🖊️ Porta Caneta Personalizado — Profissões ✨\n\nDeixe a mesa de trabalho muito mais bonita e especial!\nPersonalizamos com o nome e a profissão que você quiser.\nÓtimo para presentear ou decorar o seu espaço! 💛"},
+"Porta caneta enfermagem":{d:"🖊️ Porta Caneta Personalizado — Profissões ✨\n\nDeixe a mesa de trabalho muito mais bonita e especial!\nPersonalizamos com o nome e a profissão que você quiser.\nÓtimo para presentear ou decorar o seu espaço! 💛"},
+"Base dupla para controle PS5":{d:"🎮 Base Dupla para Controle Play 5\n\nSuporte resistente para guardar dois controles.\nMantém seus acessórios organizados e protegidos."},
+"Base para controle PS5 GTA 6":{d:"🎮 Base para Controle GTA 6\n\nSuporte estiloso para guardar seu controle.\nDecoração perfeita"},
+"Massageador para pés":{d:"🦶 Massageador para Pés 3D ✨\n\nConforto e alívio para os seus pés cansados!\nDesign ergonômico, feito para relaxar após um longo dia. 💛💙"},
+"Copo personalizado":{d:"⚡ Copo Monster Personalizado\nEstilo para o seu dia a dia! 💚🔥"},
+"Letreiro infantil personalizável":{d:"✨ Letra Personalizada com Nome do Bebê 🐘\n\nDecoração linda e exclusiva para o quarto.\nFeita com todo carinho, para deixar o ambiente especial 💙"},
+"Porta Terço Nossa Senhora Aparecida":{d:"Não vem com o terço"},
+"Check List infantil":{d:"Organização nas atividades da criança, a cada tarefa realizada deslize o botão para a carinha ficar feliz"},
+"Pote Recompensa":{d:"Acompanha 10 estrelas, cor e nome personalizados"},
+"Kit Natal":{d:"Escolha: bonecos, bandeja ou kit completo.",v:[["Bonecos (cada)",17.9],["Bandeja",25.9],["Kit bandeja e 3 bonecos",70],["Kit bandeja e 4 bonecos",85]]}
+};
+const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const ex=d=>{const x=X[d[0]];return x&&x.d?`<p class="ds" tabindex="0" title="Toque para ver tudo">${esc(x.d).replace(/\n/g,"<br>")}</p>`:""};
+const vsel=d=>{const x=X[d[0]];return x&&x.v?`<select class="vs" aria-label="Escolha uma opção">${x.v.map((v,j)=>`<option value="${j}">${v[0]}</option>`).join("")}</select>`:""};
+const it=k=>{const a=String(k).split("."),d=D[a[0]];if(!d)return null;const x=X[d[0]];if(x&&x.v){const o=x.v[a[1]||0];return o?{n:d[0]+" ("+o[0]+")",p:o[1]}:null}return{n:d[0],p:d[1]}};
 function draw(){
  ch.innerHTML=["Todas",...CATS].map(c=>`<button class="${c===cat?"on":""}" data-c="${c}">${c}</button>`).join("");
  const l=D.filter(d=>(cat==="Todas"||d[2]===cat)&&d[0].toLowerCase().includes(q));
- g.innerHTML=l.map((d,i)=>`<article class="c" style="--d:${(i%8)*60}ms"><div class="im"><img src="${d[3]}" alt="${d[0]}" loading="lazy"></div><div class="b"><h3>${d[0]}</h3><span class="pr">${fmt(d[1])}</span><button class="add" data-i="${D.indexOf(d)}">Adicionar ao carrinho</button></div></article>`).join("");
+ g.innerHTML=l.map((d,i)=>`<article class="c" style="--d:${(i%8)*60}ms"><div class="im"><img src="${d[3]}" alt="${d[0]}" loading="lazy"></div><div class="b"><h3>${d[0]}</h3>${ex(d)}${vsel(d)}<span class="pr">${fmt(d[1])}</span><button class="add" data-i="${D.indexOf(d)}">Adicionar ao carrinho</button></div></article>`).join("");
  e.hidden=l.length>0;
  const cs=g.querySelectorAll(".c");
  if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.08,rootMargin:"0px 0px -30px 0px"});cs.forEach(c=>io.observe(c))}else cs.forEach(c=>c.classList.add("in"));
@@ -109,13 +130,15 @@ try{cart=JSON.parse(localStorage.getItem("msc-cart")||"{}")}catch(_){cart={}}
 const $=i=>document.getElementById(i);
 function save(){try{localStorage.setItem("msc-cart",JSON.stringify(cart))}catch(_){}}
 function rc(){
- const ks=Object.keys(cart).filter(k=>D[k]&&cart[k]>0);
+ const ks=Object.keys(cart).filter(k=>it(k)&&cart[k]>0);
  let t=0,n=0;
- $("it").innerHTML=ks.length?ks.map(k=>{const d=D[k],c=cart[k];t+=d[1]*c;n+=c;return `<div class="r"><span class="n">${d[0]}<small>${fmt(d[1])} cada</small></span><div class="q"><button data-a="dec" data-k="${k}" aria-label="Diminuir">−</button><b>${c}</b><button data-a="inc" data-k="${k}" aria-label="Aumentar">+</button></div></div>`}).join(""):'<p class="mt">Seu carrinho está vazio. Toque em Adicionar ao carrinho nas peças.</p>';
+ $("it").innerHTML=ks.length?ks.map(k=>{const d=it(k),c=cart[k];t+=d.p*c;n+=c;return `<div class="r"><span class="n">${d.n}<small>${fmt(d.p)} cada</small></span><div class="q"><button data-a="dec" data-k="${k}" aria-label="Diminuir">−</button><b>${c}</b><button data-a="inc" data-k="${k}" aria-label="Aumentar">+</button></div></div>`}).join(""):'<p class="mt">Seu carrinho está vazio. Toque em Adicionar ao carrinho nas peças.</p>';
  $("tot").textContent=fmt(t);const nb=$("nb");if(nb.textContent!==String(n)){nb.classList.remove("bump");void nb.offsetWidth;nb.classList.add("bump")}nb.textContent=n;
  $("cl").disabled=!n;$("wa").disabled=!n;
 }
-g.addEventListener("click",ev=>{const b=ev.target.closest(".add");if(!b)return;const k=b.dataset.i;cart[k]=(cart[k]||0)+1;save();rc();const o=b.textContent;b.textContent="Adicionado ✓";setTimeout(()=>{b.textContent="Adicionar ao carrinho"},900)});
+g.addEventListener("click",ev=>{const b=ev.target.closest(".add");if(!b)return;let k=b.dataset.i;const vs=b.closest(".c").querySelector(".vs");if(vs)k+="."+vs.value;cart[k]=(cart[k]||0)+1;save();rc();const o=b.textContent;b.textContent="Adicionado ✓";setTimeout(()=>{b.textContent="Adicionar ao carrinho"},900)});
+g.addEventListener("change",ev=>{const sl=ev.target.closest(".vs");if(!sl)return;const c=sl.closest(".c"),d=D[c.querySelector(".add").dataset.i];c.querySelector(".pr").textContent=fmt(X[d[0]].v[sl.value][1])});
+g.addEventListener("click",ev=>{const t=ev.target.closest(".ds");if(t)t.classList.toggle("open")});
 $("it").addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;const k=b.dataset.k;cart[k]+=b.dataset.a==="inc"?1:-1;if(cart[k]<=0)delete cart[k];save();rc()});
 $("fab").onclick=()=>{$("ov").hidden=false};
 $("x").onclick=()=>{$("ov").hidden=true};
@@ -123,15 +146,15 @@ $("ov").addEventListener("click",ev=>{if(ev.target.id==="ov")$("ov").hidden=true
 $("cl").onclick=()=>{cart={};save();rc()};
 const cpb=$("cp");if(cpb)cpb.onclick=async()=>{
  const ks=Object.keys(cart).filter(k=>D[k]);let t=0;
- const tx="Pedido MSC 3D\n"+ks.map(k=>{const d=D[k];t+=d[1]*cart[k];return cart[k]+"x "+d[0]+" - "+fmt(d[1]*cart[k])}).join("\n")+"\nTotal: "+fmt(t);
+ const tx="Pedido MSC 3D\n"+ks.map(k=>{const d=it(k);t+=d.p*cart[k];return cart[k]+"x "+d.n+" - "+fmt(d.p*cart[k])}).join("\n")+"\nTotal: "+fmt(t);
  let ok=false;
  try{await navigator.clipboard.writeText(tx);ok=true}catch(_){try{const a=document.createElement("textarea");a.value=tx;document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(__){}}
  $("cp").textContent=ok?"Resumo copiado ✓":"Não foi possível copiar";
  setTimeout(()=>{$("cp").textContent="Copiar resumo do pedido"},1800);
 };
 $("wa").onclick=()=>{
- const ks=Object.keys(cart).filter(k=>D[k]&&cart[k]>0);if(!ks.length)return;let t=0;
- const tx="Oi! Quero fazer este pedido:\n"+ks.map(k=>{const d=D[k];t+=d[1]*cart[k];return cart[k]+"x "+d[0]+" - "+fmt(d[1]*cart[k])}).join("\n")+"\nTotal: "+fmt(t);
+ const ks=Object.keys(cart).filter(k=>it(k)&&cart[k]>0);if(!ks.length)return;let t=0;
+ const tx="Oi! Quero fazer este pedido:\n"+ks.map(k=>{const d=it(k);t+=d.p*cart[k];return cart[k]+"x "+d.n+" - "+fmt(d.p*cart[k])}).join("\n")+"\nTotal: "+fmt(t);
  location.href="https://wa.me/"+WHATS+"?text="+encodeURIComponent(tx);
 };
 rc();
