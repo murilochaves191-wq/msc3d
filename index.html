@@ -47,7 +47,7 @@ main{padding:16px 16px 90px}.g{display:grid;grid-template-columns:repeat(auto-fi
 .c h3{font-size:15px;font-weight:600;margin:0;line-height:1.25;flex:1}
 .pr{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .ds{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.ds.open{display:block}
-.vs{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}.vs:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px rgba(255,122,0,.25)}
+.vs{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}.bn{display:flex;flex-direction:column;gap:6px}.bn:empty{display:none}.bs{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}.vs:focus,.bs:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px rgba(255,122,0,.25)}
 .e{color:var(--mut);padding:30px 0;text-align:center}
 footer{padding:24px 16px 40px;color:var(--mut);text-align:center;font-size:14px}
 .add,.ft button:not(.sec){background:linear-gradient(110deg,var(--ac) 0%,var(--ac2) 50%,var(--ac) 100%);background-size:220% 100%;color:#1a0d00;border:0;padding:10px;border-radius:8px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:background-position .5s,transform .15s,box-shadow .2s}
@@ -108,12 +108,13 @@ const X={
 "Porta Terço Nossa Senhora Aparecida":{d:"Não vem com o terço"},
 "Check List infantil":{d:"Organização nas atividades da criança, a cada tarefa realizada deslize o botão para a carinha ficar feliz"},
 "Pote Recompensa":{d:"Acompanha 10 estrelas, cor e nome personalizados"},
-"Kit Natal":{d:"Escolha: bonecos, bandeja ou kit completo.",v:[["Bonecos (cada)",17.9],["Bandeja",25.9],["Kit bandeja e 3 bonecos",70],["Kit bandeja e 4 bonecos",85]]}
+"Kit Natal":{d:"Escolha: bonecos, bandeja ou kit completo.",b:["Boneco de neve","Papai Noel","Rena","Urso polar"],v:[["Bonecos (cada)",17.9,1],["Bandeja",25.9,0],["Kit bandeja e 3 bonecos",70,3],["Kit bandeja e 4 bonecos",85,4]]}
 };
 const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const ex=d=>{const x=X[d[0]];return x&&x.d?`<p class="ds" tabindex="0" title="Toque para ver tudo">${esc(x.d).replace(/\n/g,"<br>")}</p>`:""};
-const vsel=d=>{const x=X[d[0]];return x&&x.v?`<select class="vs" aria-label="Escolha uma opção">${x.v.map((v,j)=>`<option value="${j}">${v[0]}</option>`).join("")}</select>`:""};
-const it=k=>{const a=String(k).split("."),d=D[a[0]];if(!d)return null;const x=X[d[0]];if(x&&x.v){const o=x.v[a[1]||0];return o?{n:d[0]+" ("+o[0]+")",p:o[1]}:null}return{n:d[0],p:d[1]}};
+const bon=(x,j)=>{const n=x.v[j][2]||0;if(!n||!x.b)return "";if(n>=x.b.length)return `<p class="ds open">Inclui: ${x.b.join(", ")}</p>`;return Array.from({length:n},(_,i)=>`<select class="bs" aria-label="Boneco ${i+1}">${x.b.map((b,q)=>`<option value="${q}">${n>1?(i+1)+"º: ":""}${b}</option>`).join("")}</select>`).join("")};
+const vsel=d=>{const x=X[d[0]];return x&&x.v?`<select class="vs" aria-label="Escolha uma opção">${x.v.map((v,j)=>`<option value="${j}">${v[0]}</option>`).join("")}</select><div class="bn">${bon(x,0)}</div>`:""};
+const it=k=>{const a=String(k).split("."),d=D[a[0]];if(!d)return null;const x=X[d[0]];if(x&&x.v){const o=x.v[a[1]||0];if(!o)return null;let nm=o[0];if(o[2]&&x.b){const ns=o[2]>=x.b.length?x.b:(a[2]||"").split("-").map(q=>x.b[q]).filter(Boolean);if(ns.length)nm+=": "+ns.join(", ")}return{n:d[0]+" ("+nm+")",p:o[1]}}return{n:d[0],p:d[1]}};
 function draw(){
  ch.innerHTML=["Todas",...CATS].map(c=>`<button class="${c===cat?"on":""}" data-c="${c}">${c}</button>`).join("");
  const l=D.filter(d=>(cat==="Todas"||d[2]===cat)&&d[0].toLowerCase().includes(q));
@@ -136,8 +137,8 @@ function rc(){
  $("tot").textContent=fmt(t);const nb=$("nb");if(nb.textContent!==String(n)){nb.classList.remove("bump");void nb.offsetWidth;nb.classList.add("bump")}nb.textContent=n;
  $("cl").disabled=!n;$("wa").disabled=!n;
 }
-g.addEventListener("click",ev=>{const b=ev.target.closest(".add");if(!b)return;let k=b.dataset.i;const vs=b.closest(".c").querySelector(".vs");if(vs)k+="."+vs.value;cart[k]=(cart[k]||0)+1;save();rc();const o=b.textContent;b.textContent="Adicionado ✓";setTimeout(()=>{b.textContent="Adicionar ao carrinho"},900)});
-g.addEventListener("change",ev=>{const sl=ev.target.closest(".vs");if(!sl)return;const c=sl.closest(".c"),d=D[c.querySelector(".add").dataset.i];c.querySelector(".pr").textContent=fmt(X[d[0]].v[sl.value][1])});
+g.addEventListener("click",ev=>{const b=ev.target.closest(".add");if(!b)return;let k=b.dataset.i;const vs=b.closest(".c").querySelector(".vs");if(vs){k+="."+vs.value;const bs=[...b.closest(".c").querySelectorAll(".bs")].map(e=>e.value);if(bs.length)k+="."+bs.join("-")}cart[k]=(cart[k]||0)+1;save();rc();const o=b.textContent;b.textContent="Adicionado ✓";setTimeout(()=>{b.textContent="Adicionar ao carrinho"},900)});
+g.addEventListener("change",ev=>{const sl=ev.target.closest(".vs");if(!sl)return;const c=sl.closest(".c"),d=D[c.querySelector(".add").dataset.i],x=X[d[0]];c.querySelector(".pr").textContent=fmt(x.v[sl.value][1]);c.querySelector(".bn").innerHTML=bon(x,sl.value)});
 g.addEventListener("click",ev=>{const t=ev.target.closest(".ds");if(t)t.classList.toggle("open")});
 $("it").addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;const k=b.dataset.k;cart[k]+=b.dataset.a==="inc"?1:-1;if(cart[k]<=0)delete cart[k];save();rc()});
 $("fab").onclick=()=>{$("ov").hidden=false};
