@@ -33,6 +33,21 @@ const body = async (req) => {
 };
 
 async function notify(env, conv, text) {
+  if (env.NTFY_TOPIC) {
+    try {
+      await fetch("https://ntfy.sh/", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          topic: env.NTFY_TOPIC,
+          title: "Nova mensagem: " + conv.name,
+          message: text.slice(0, 300),
+          click: env.SITE_URL + "/admin",
+          tags: ["speech_balloon"],
+        }),
+      });
+    } catch {}
+  }
   if (!env.RESEND_API_KEY || !env.NOTIFY_EMAIL) return;
   try {
     await fetch("https://api.resend.com/emails", {
@@ -87,7 +102,7 @@ async function api(req, env, ctx, url, p) {
     const tot = await db.prepare("SELECT COUNT(*) c FROM msgs WHERE conv=?").bind(b.id).first();
     if (tot.c >= 500) return json({ error: "Limite da conversa atingido." }, 429);
     const ins = await db.prepare("INSERT INTO msgs (conv,who,body,ts) VALUES (?,?,?,?)").bind(b.id, "c", text, t).run();
-    const sendMail = t - conv.notified > 10 * 60e3;
+    const sendMail = t - conv.notified > 2 * 60e3;
     await db
       .prepare("UPDATE convs SET last=?, unread=unread+1" + (sendMail ? ", notified=?" : "") + " WHERE id=?")
       .bind(...(sendMail ? [t, t, b.id] : [t, b.id]))
