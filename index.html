@@ -49,6 +49,12 @@ main{padding:16px 16px 90px}.g{display:grid;grid-template-columns:repeat(auto-fi
 .ds{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.ds.open{display:block}
 .vs{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}.bn{display:flex;flex-direction:column;gap:6px}.bn:empty{display:none}.bs{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}.vs:focus,.bs:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px rgba(255,122,0,.25)}
 .ig{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:10px 18px;border:1px solid var(--ln);border-radius:99px;color:var(--ink);text-decoration:none;font-weight:600;transition:transform .2s,border-color .2s,box-shadow .2s}.ig:hover{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 8px 22px rgba(255,122,0,.2)}.ig svg{color:var(--ac)}footer p{margin:0 0 10px}
+.pp{padding:16px;overflow-y:auto}.pp h3{margin:0 0 12px;font-size:18px}.po{display:flex;flex-direction:column;gap:8px}
+.po label{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--ln);border-radius:12px;background:var(--card);cursor:pointer;font-weight:600;transition:border-color .2s,background .2s,transform .15s}
+.po label:hover{border-color:var(--ac)}.po label:active{transform:scale(.98)}
+.po input{width:auto;margin:0;accent-color:#ff7a00;width:18px;height:18px}
+.po label:has(input:checked){border-color:var(--ac);background:rgba(255,122,0,.12);box-shadow:0 0 0 1px var(--ac) inset}
+#pay{display:flex;flex-direction:column;min-height:0}#pay[hidden],.ft[hidden],#it[hidden]{display:none}
 .e{color:var(--mut);padding:30px 0;text-align:center}
 footer{padding:24px 16px 40px;color:var(--mut);text-align:center;font-size:14px}
 .add,.ft button:not(.sec){background:linear-gradient(110deg,var(--ac) 0%,var(--ac2) 50%,var(--ac) 100%);background-size:220% 100%;color:#1a0d00;border:0;padding:10px;border-radius:8px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:background-position .5s,transform .15s,box-shadow .2s}
@@ -88,7 +94,7 @@ footer{padding:24px 16px 40px;color:var(--mut);text-align:center;font-size:14px}
 <main><div class="w"><div class="g" id="g"></div><p class="e" id="e" hidden>Nenhuma peça encontrada. Tente outra palavra.</p></div></main>
 <footer><p>Não achou o que procurava? Fazemos peças personalizadas.</p><a class="ig" href="https://www.instagram.com/msc3d.impressao/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@msc3d.impressao</a></footer>
 <button id="fab" class="fab">Carrinho <b id="nb">0</b></button>
-<div id="ov" hidden><div class="sh" role="dialog" aria-label="Carrinho"><div class="hd"><h2>Seu carrinho</h2><button id="x" aria-label="Fechar carrinho">✕</button></div><div id="it"></div><div class="ft"><div class="tt"><span>Total</span><b id="tot"></b></div><button id="wa">Enviar pedido pelo WhatsApp</button><button id="cl" class="sec">Esvaziar carrinho</button></div></div></div>
+<div id="ov" hidden><div class="sh" role="dialog" aria-label="Carrinho"><div class="hd"><h2>Seu carrinho</h2><button id="x" aria-label="Fechar carrinho">✕</button></div><div id="it"></div><div class="ft"><div class="tt"><span>Total</span><b id="tot"></b></div><button id="wa">Enviar pedido pelo WhatsApp</button><button id="cl" class="sec">Esvaziar carrinho</button></div><div id="pay" hidden><div class="pp"><h3>Como você quer pagar?</h3><div class="po" id="po"></div></div><div class="ft"><button id="go" disabled>Enviar pedido pelo WhatsApp</button><button id="bk" class="sec">Voltar ao carrinho</button></div></div></div></div>
 <script>
 const WHATS="5511947594793";
 const CATS=["Natal", "Religiosos", "Profissões", "Infantil", "Chaveiros", "Casa e diversão"];
@@ -143,8 +149,8 @@ g.addEventListener("change",ev=>{const sl=ev.target.closest(".vs");if(!sl)return
 g.addEventListener("click",ev=>{const t=ev.target.closest(".ds");if(t)t.classList.toggle("open")});
 $("it").addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;const k=b.dataset.k;cart[k]+=b.dataset.a==="inc"?1:-1;if(cart[k]<=0)delete cart[k];save();rc()});
 $("fab").onclick=()=>{$("ov").hidden=false};
-$("x").onclick=()=>{$("ov").hidden=true};
-$("ov").addEventListener("click",ev=>{if(ev.target.id==="ov")$("ov").hidden=true});
+$("x").onclick=()=>closeCart();
+$("ov").addEventListener("click",ev=>{if(ev.target.id==="ov")closeCart()});
 $("cl").onclick=()=>{cart={};save();rc()};
 const cpb=$("cp");if(cpb)cpb.onclick=async()=>{
  const ks=Object.keys(cart).filter(k=>D[k]);let t=0;
@@ -154,9 +160,17 @@ const cpb=$("cp");if(cpb)cpb.onclick=async()=>{
  $("cp").textContent=ok?"Resumo copiado ✓":"Não foi possível copiar";
  setTimeout(()=>{$("cp").textContent="Copiar resumo do pedido"},1800);
 };
-$("wa").onclick=()=>{
- const ks=Object.keys(cart).filter(k=>it(k)&&cart[k]>0);if(!ks.length)return;let t=0;
- const tx="Oi! Quero fazer este pedido:\n"+ks.map(k=>{const d=it(k);t+=d.p*cart[k];return cart[k]+"x "+d.n+" - "+fmt(d.p*cart[k])}).join("\n")+"\nTotal: "+fmt(t);
+const PAYS=["Pix","Cartão de crédito","Cartão de débito","Dinheiro"];
+let pay="";
+$("po").innerHTML=PAYS.map((n,i)=>`<label><input type="radio" name="fp" value="${i}">${n}</label>`).join("");
+const step=on=>{$("pay").hidden=!on;$("it").hidden=on;document.querySelector(".sh>.ft").hidden=on;document.querySelector(".sh .hd h2").textContent=on?"Pagamento":"Seu carrinho"};
+$("po").addEventListener("change",ev=>{pay=PAYS[ev.target.value];$("go").disabled=false});
+$("wa").onclick=()=>{if(Object.keys(cart).some(k=>it(k)&&cart[k]>0))step(true)};
+$("bk").onclick=()=>step(false);
+const closeCart=()=>{$("ov").hidden=true;step(false)};
+$("go").onclick=()=>{
+ const ks=Object.keys(cart).filter(k=>it(k)&&cart[k]>0);if(!ks.length||!pay)return;let t=0;
+ const tx="Oi! Quero fazer este pedido:\n"+ks.map(k=>{const d=it(k);t+=d.p*cart[k];return cart[k]+"x "+d.n+" - "+fmt(d.p*cart[k])}).join("\n")+"\nTotal: "+fmt(t)+"\nForma de pagamento: "+pay;
  location.href="https://wa.me/"+WHATS+"?text="+encodeURIComponent(tx);
 };
 rc();
