@@ -160,7 +160,7 @@ const cpb=$("cp");if(cpb)cpb.onclick=async()=>{
  $("cp").textContent=ok?"Resumo copiado ✓":"Não foi possível copiar";
  setTimeout(()=>{$("cp").textContent="Copiar resumo do pedido"},1800);
 };
-const PAYS=["Pix","Cartão de crédito","Cartão de débito","Dinheiro"];
+const PAYS=["Pix","Cartão de crédito","Cartão de débito"];
 let pay="";
 $("po").innerHTML=PAYS.map((n,i)=>`<label><input type="radio" name="fp" value="${i}">${n}</label>`).join("");
 const step=on=>{$("pay").hidden=!on;$("it").hidden=on;document.querySelector(".sh>.ft").hidden=on;document.querySelector(".sh .hd h2").textContent=on?"Pagamento":"Seu carrinho"};
