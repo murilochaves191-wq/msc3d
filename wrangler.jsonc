@@ -1,0 +1,14 @@
+{
+  "name": "msc3d",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/admin", "/admin/"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "msc3d-chat", "database_id": "0e34a265-0218-44da-8b76-f1dde06893ab" }
+  ],
+  "vars": { "SITE_URL": "https://msc3d.murilochaves191.workers.dev" }
+}
