@@ -28,14 +28,14 @@ input:focus,textarea:focus{outline:0;border-color:var(--ac)}
 .m.o{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#1a0d00;align-self:flex-end;border-bottom-right-radius:4px}
 .m small{display:block;opacity:.6;font-size:11px;margin-top:3px}
 #send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--ln)}
-#send textarea{resize:none;height:46px}
+#send textarea{resize:none;height:46px}.clip{background:var(--card);border:1px solid var(--ln);border-radius:10px;width:46px;cursor:pointer;font-size:18px}.clip.on{border-color:var(--ac);background:rgba(255,122,0,.2)}.m img{display:block;max-width:100%;max-height:260px;border-radius:10px;cursor:zoom-in;margin-bottom:4px;background:#000}
 .empty{margin:auto;color:var(--mut)}
 @media(max-width:700px){#list{width:100%}#chat{display:none}#app.chatting #list{display:none}#app.chatting #chat{display:flex}#back{display:block}}
 </style></head><body>
 <form id="login"><h1>Atendimento MSC 3D</h1><input id="pw" type="password" placeholder="Senha do atendente" autocomplete="current-password" autofocus><button class="btn">Entrar</button><p class="err" id="err"></p></form>
 <div id="app"><div id="list"><div class="top"><span>Conversas</span><button id="out">Sair</button></div><div id="cvs"></div></div>
 <div id="chat"><div id="head"><button id="back" aria-label="Voltar">←</button><div><b id="hn"></b><div id="hc" style="color:var(--mut);font-size:13px"></div></div></div><div id="msgs"><p class="empty">Escolha uma conversa.</p></div>
-<form id="send" hidden><textarea id="tx" placeholder="Escreva a resposta..." maxlength="2000"></textarea><button class="btn">Enviar</button></form></div></div>
+<form id="send" hidden><button type="button" id="at" class="clip" title="Anexar foto" aria-label="Anexar foto">📎</button><input id="fi" type="file" accept="image/*" hidden><textarea id="tx" placeholder="Escreva a resposta..." maxlength="2000"></textarea><button class="btn">Enviar</button></form></div></div>
 <script>
 const $=i=>document.getElementById(i);
 let pw="";try{pw=sessionStorage.getItem("pw")||""}catch(_){}
@@ -44,6 +44,11 @@ const hdr=()=>({authorization:"Bearer "+pw,"content-type":"application/json"});
 async function api(path,opt){const r=await fetch(path,{...opt,headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"Erro"),{status:r.status});return j}
 const hm=ts=>new Date(ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();setTimeout(()=>{o.stop();c.close()},180)}catch(_){}}
+async function fotoAdmin(id,im){try{const r=await fetch("/api/admin/img?m="+id,{headers:{authorization:"Bearer "+pw}});if(!r.ok)return;im.src=URL.createObjectURL(await r.blob());im.onload=()=>{$("msgs").scrollTop=$("msgs").scrollHeight}}catch(_){}}
+let foto=null;
+async function comprimir(file){const bmp=await createImageBitmap(file).catch(()=>null);if(!bmp)throw new Error("Não consegui ler essa imagem. Use JPG ou PNG.");let max=1000,q=.75;for(let i=0;i<4;i++){const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);const d=c.toDataURL("image/jpeg",q);if(d.length<600000)return d;max=Math.round(max*.75);q=Math.max(.5,q-.08)}throw new Error("Imagem muito grande.")}
+$("at").onclick=()=>{if(foto){foto=null;$("at").classList.remove("on");return}$("fi").click()};
+$("fi").onchange=async()=>{const f=$("fi").files[0];$("fi").value="";if(!f)return;try{foto=await comprimir(f);$("at").classList.add("on");$("at").title="Foto pronta. Clique para remover."}catch(e){alert(e.message)}};
 async function loadList(){
  try{const {convs}=await api("/api/admin/convs");
   const un=convs.reduce((a,c)=>a+c.unread,0);if(un>unreadPrev)beep();unreadPrev=un;document.title=(un?"("+un+") ":"")+"Atendimento MSC 3D";
@@ -58,11 +63,11 @@ async function loadMsgs(){
  try{const {conv,msgs}=await api("/api/admin/msgs?id="+cur+"&after="+last);
   $("hn").textContent=conv.name;$("hc").textContent=conv.contact?"Contato: "+conv.contact:"Sem contato informado";
   const box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80||last===0;
-  msgs.forEach(m=>{last=Math.max(last,m.id);const d=document.createElement("div");d.className="m "+m.who;d.append(document.createTextNode(m.body));const s=document.createElement("small");s.textContent=hm(m.ts);d.append(s);box.append(d)});
+  msgs.forEach(m=>{last=Math.max(last,m.id);const d=document.createElement("div");d.className="m "+m.who;if(m.img){const im=document.createElement("img");im.alt="Foto enviada";im.onclick=()=>{if(im.src)window.open(im.src,"_blank")};d.append(im);fotoAdmin(m.id,im)}if(m.body)d.append(document.createTextNode(m.body));const s=document.createElement("small");s.textContent=hm(m.ts);d.append(s);box.append(d)});
   if(near)box.scrollTop=box.scrollHeight;
  }catch(e){if(e.status===401)logout(e.message)}
 }
-$("send").onsubmit=async ev=>{ev.preventDefault();const t=$("tx").value.trim();if(!t||!cur)return;$("tx").value="";try{await api("/api/admin/reply",{method:"POST",body:JSON.stringify({id:cur,body:t})});await loadMsgs();loadList()}catch(e){alert(e.message);$("tx").value=t}};
+$("send").onsubmit=async ev=>{ev.preventDefault();const t=$("tx").value.trim();if((!t&&!foto)||!cur)return;const f=foto;$("tx").value="";foto=null;$("at").classList.remove("on");try{await api("/api/admin/reply",{method:"POST",body:JSON.stringify({id:cur,body:t,img:f})});await loadMsgs();loadList()}catch(e){alert(e.message);$("tx").value=t;foto=f;if(f)$("at").classList.add("on")}};
 $("tx").onkeydown=ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();$("send").requestSubmit()}};
 $("back").onclick=()=>{$("app").classList.remove("chatting");cur=null;loadList()};
 function logout(m){try{sessionStorage.removeItem("pw")}catch(_){}pw="";clearInterval(timer1);clearInterval(timer2);$("app").classList.remove("on");$("login").style.display="flex";$("err").textContent=m||""}

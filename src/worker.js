@@ -24,6 +24,20 @@ const clean = (t, n) =>
     .trim()
     .slice(0, n);
 const isId = (s) => /^[0-9a-f-]{36}$/.test(s || "");
+const okImg = (s) =>
+  typeof s === "string" && s.length < 700000 && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+\/=]+$/.test(s) ? s : null;
+function imgResp(row) {
+  if (!row || !row.img) return json({ error: "Imagem não encontrada." }, 404);
+  const bin = Uint8Array.from(atob(row.img.slice(row.img.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+  return new Response(bin, {
+    headers: {
+      "content-type": "image/jpeg",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "sandbox",
+      "cache-control": "private, max-age=86400",
+    },
+  });
+}
 const body = async (req) => {
   try {
     return await req.json();
@@ -94,20 +108,25 @@ async function api(req, env, ctx, url, p) {
   if (p === "/api/chat/send" && req.method === "POST") {
     const b = await body(req);
     const text = clean(b.body, 1000);
-    if (!isId(b.id) || !text) return json({ error: "Mensagem inválida." }, 400);
+    const img = okImg(b.img);
+    if (!isId(b.id) || (!text && !img)) return json({ error: "Mensagem inválida." }, 400);
     const conv = await db.prepare("SELECT * FROM convs WHERE id=?").bind(b.id).first();
     if (!conv) return json({ error: "Conversa não encontrada." }, 404);
     const r = await db.prepare("SELECT COUNT(*) c FROM msgs WHERE conv=? AND who='c' AND ts>?").bind(b.id, t - 60e3).first();
     if (r.c >= 12) return json({ error: "Calma, muitas mensagens em pouco tempo." }, 429);
     const tot = await db.prepare("SELECT COUNT(*) c FROM msgs WHERE conv=?").bind(b.id).first();
     if (tot.c >= 500) return json({ error: "Limite da conversa atingido." }, 429);
-    const ins = await db.prepare("INSERT INTO msgs (conv,who,body,ts) VALUES (?,?,?,?)").bind(b.id, "c", text, t).run();
+    if (img) {
+      const ni = await db.prepare("SELECT COUNT(*) c FROM msgs WHERE conv=? AND img IS NOT NULL").bind(b.id).first();
+      if (ni.c >= 20) return json({ error: "Limite de fotos da conversa atingido." }, 429);
+    }
+    const ins = await db.prepare("INSERT INTO msgs (conv,who,body,ts,img) VALUES (?,?,?,?,?)").bind(b.id, "c", text, t, img).run();
     const sendMail = t - conv.notified > 2 * 60e3;
     await db
       .prepare("UPDATE convs SET last=?, unread=unread+1" + (sendMail ? ", notified=?" : "") + " WHERE id=?")
       .bind(...(sendMail ? [t, t, b.id] : [t, b.id]))
       .run();
-    if (sendMail) ctx.waitUntil(notify(env, conv, text));
+    if (sendMail) ctx.waitUntil(notify(env, conv, text || "📷 enviou uma foto"));
     return json({ ok: true, id: ins.meta.last_row_id, ts: t });
   }
 
@@ -115,8 +134,15 @@ async function api(req, env, ctx, url, p) {
     const id = url.searchParams.get("id");
     const after = parseInt(url.searchParams.get("after") || "0", 10) || 0;
     if (!isId(id)) return json({ error: "x" }, 400);
-    const rows = await db.prepare("SELECT id,who,body,ts FROM msgs WHERE conv=? AND id>? ORDER BY id LIMIT 100").bind(id, after).all();
+    const rows = await db.prepare("SELECT id,who,body,ts,(img IS NOT NULL) AS img FROM msgs WHERE conv=? AND id>? ORDER BY id LIMIT 100").bind(id, after).all();
     return json({ msgs: rows.results });
+  }
+
+  if (p === "/api/chat/img" && req.method === "GET") {
+    const id = url.searchParams.get("id");
+    const m = parseInt(url.searchParams.get("m") || "0", 10) || 0;
+    if (!isId(id)) return json({ error: "x" }, 400);
+    return imgResp(await db.prepare("SELECT img FROM msgs WHERE id=? AND conv=?").bind(m, id).first());
   }
 
   // ---- atendente ----
@@ -128,7 +154,7 @@ async function api(req, env, ctx, url, p) {
     if (p === "/api/admin/convs" && req.method === "GET") {
       const rows = await db
         .prepare(
-          "SELECT c.id,c.name,c.contact,c.last,c.unread,(SELECT body FROM msgs m WHERE m.conv=c.id ORDER BY m.id DESC LIMIT 1) preview FROM convs c ORDER BY c.last DESC LIMIT 100"
+          "SELECT c.id,c.name,c.contact,c.last,c.unread,(SELECT CASE WHEN body='' THEN '📷 Foto' ELSE body END FROM msgs m WHERE m.conv=c.id ORDER BY m.id DESC LIMIT 1) preview FROM convs c ORDER BY c.last DESC LIMIT 100"
         )
         .all();
       return json({ convs: rows.results });
@@ -138,17 +164,22 @@ async function api(req, env, ctx, url, p) {
       const after = parseInt(url.searchParams.get("after") || "0", 10) || 0;
       if (!isId(id)) return json({ error: "x" }, 400);
       const conv = await db.prepare("SELECT id,name,contact FROM convs WHERE id=?").bind(id).first();
-      const rows = await db.prepare("SELECT id,who,body,ts FROM msgs WHERE conv=? AND id>? ORDER BY id LIMIT 200").bind(id, after).all();
+      const rows = await db.prepare("SELECT id,who,body,ts,(img IS NOT NULL) AS img FROM msgs WHERE conv=? AND id>? ORDER BY id LIMIT 200").bind(id, after).all();
       await db.prepare("UPDATE convs SET unread=0 WHERE id=?").bind(id).run();
       return json({ conv, msgs: rows.results });
+    }
+    if (p === "/api/admin/img" && req.method === "GET") {
+      const m = parseInt(url.searchParams.get("m") || "0", 10) || 0;
+      return imgResp(await db.prepare("SELECT img FROM msgs WHERE id=?").bind(m).first());
     }
     if (p === "/api/admin/reply" && req.method === "POST") {
       const b = await body(req);
       const text = clean(b.body, 2000);
-      if (!isId(b.id) || !text) return json({ error: "Mensagem inválida." }, 400);
+      const img = okImg(b.img);
+      if (!isId(b.id) || (!text && !img)) return json({ error: "Mensagem inválida." }, 400);
       const conv = await db.prepare("SELECT id FROM convs WHERE id=?").bind(b.id).first();
       if (!conv) return json({ error: "Conversa não encontrada." }, 404);
-      await db.prepare("INSERT INTO msgs (conv,who,body,ts) VALUES (?,?,?,?)").bind(b.id, "o", text, t).run();
+      await db.prepare("INSERT INTO msgs (conv,who,body,ts,img) VALUES (?,?,?,?,?)").bind(b.id, "o", text, t, img).run();
       await db.prepare("UPDATE convs SET last=?, unread=0 WHERE id=?").bind(t, b.id).run();
       return json({ ok: true });
     }
